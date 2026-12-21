@@ -87,6 +87,35 @@ Trên máy chạy Server, lấy địa chỉ LAN được in trong cửa sổ kh
 
 Chỉ nên dùng trên máy cá nhân hoặc mạng nội bộ đáng tin cậy; không chuyển tiếp các cổng của Server ra Internet công cộng.
 
+### Chạy trên máy khác trong khác mạng LAN (dùng Cloudflared Tunnel)
+
+Tải Cloudflared (bỏ qua nếu máy đã cài)
+Mở CMD và chạy:
+
+```bash
+winget install -e --id Cloudflare.cloudflared
+```
+
+Tạo link public bằng Cloudflared Tunnel
+Mở CMD và chạy: 
+
+```bash
+cloudflared tunnel --url http://localhost:8000
+```
+
+Cách kiểm tra: Chờ vài giây, trong log sẽ hiện ra một đường link dạng [https://xxxx-xxxx.trycloudflare.com](https://xxxx-xxxx.trycloudflare.com). Giữ nguyên cửa sổ PowerShell này không tắt.
+
+Gửi link cho người khác truy cập:
+Copy đường link [https://xxxx-xxxx.trycloudflare.com](https://xxxx-xxxx.trycloudflare.com) gửi cho máy khác để chạy.
+
+3 lưu ý quan trọng khi host từ laptop:
+
+Không tắt máy / không để sleep: Đóng laptop, mất mạng hoặc tắt một trong hai cửa sổ terminal (Java server / cloudflared) thì người ngoài sẽ mất kết nối ngay.
+
+Link sẽ đổi mỗi lần chạy lại: Quick Tunnel cấp URL tạm thời; khi cần link cố định, bạn chuyển sang Cloudflare Tunnel có tên miền riêng như đã hướng dẫn ở trên.
+
+Upload video 2K: Nên upload video nặng trực tiếp trên máy host (http://localhost:8000) rồi chia sẻ link Internet để người khác xem, vì file 2K rất dễ chạm giới hạn upload qua proxy của Cloudflare.
+
 ### Khắc phục lỗi thường gặp
 
 - **`javac` không được nhận diện:** cài JDK 17+ và thêm thư mục `bin` của JDK vào `PATH`.
