@@ -113,6 +113,13 @@ public class TranscodingService {
             info.setDurationSec(duration);
 
             boolean audioOnly = sourceHeight == 0;
+            if (!audioOnly) {
+                try {
+                    createThumbnail(sourceFile, outDir.resolve("thumbnail.jpg"));
+                } catch (IOException e) {
+                    monitor.recordEvent("THUMBNAIL", "Không tạo được ảnh xem trước cho " + info.getId() + ": " + e.getMessage());
+                }
+            }
             List<QualityProfile> profiles = audioOnly ? List.of() : buildQualityLadder(sourceHeight);
             info.setMediaType(audioOnly ? "AUDIO" : "VIDEO");
             List<String> cmd = audioOnly
@@ -150,7 +157,10 @@ public class TranscodingService {
 
             // Bổ sung thông tin độ phân giải và dung lượng HLS
             info.setQualities(audioOnly ? List.of("Audio") : profiles.stream().map(QualityProfile::label).toList());
-            info.setHlsSizeBytes(VideoRepository.computeDirectorySize(outDir));
+            long hlsSizeBytes = VideoRepository.computeDirectorySize(outDir);
+            Path thumbnail = outDir.resolve("thumbnail.jpg");
+            if (Files.exists(thumbnail)) hlsSizeBytes -= Files.size(thumbnail);
+            info.setHlsSizeBytes(hlsSizeBytes);
             info.setStatus(VideoInfo.STATUS_READY);
             info.setErrorMessage("");
             repository.upsert(info);
@@ -170,6 +180,31 @@ public class TranscodingService {
             if (deleteSourceAfter) {
                 try { Files.deleteIfExists(sourceFile); } catch (IOException ignored) {}
             }
+        }
+    }
+
+    private void createThumbnail(Path input, Path output) throws IOException, InterruptedException {
+        List<String> cmd = List.of(
+                "ffmpeg", "-y", "-i", input.toAbsolutePath().toString(),
+                "-map", "0:V:0", "-frames:v", "1",
+                "-vf", "scale=w='min(640,iw)':h=-2", "-q:v", "4",
+                output.toAbsolutePath().toString()
+        );
+        Process process = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+        StringBuilder outputLog = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (outputLog.length() > 2000) outputLog.delete(0, outputLog.length() - 1000);
+                outputLog.append(line).append('\n');
+            }
+        }
+        int exitCode = process.waitFor();
+        if (exitCode != 0 || !Files.exists(output) || Files.size(output) == 0) {
+            Files.deleteIfExists(output);
+            String details = outputLog.toString().isBlank() ? "không có thông tin lỗi" : lastLine(outputLog.toString());
+            throw new IOException("FFmpeg không tạo được thumbnail: " + details);
         }
     }
 

@@ -94,7 +94,7 @@
       max-height: none; overflow: visible; padding-right: 0;
     }
     .video-item {
-      min-width: 0; overflow: hidden; padding: 0; border: 0; border-radius: 0;
+      display: flex; min-width: 0; flex-direction: column; padding: 0; border: 0; border-radius: 0;
       background: transparent; cursor: default; transition: none;
     }
     .video-item:hover, .video-item.selected { border: 0; background: transparent; transform: none; }
@@ -102,31 +102,39 @@
       display: block; width: 100%; padding: 0; border: 0; text-align: left;
       color: inherit; background: transparent; cursor: pointer;
     }
-    .video-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 13px; }
+    .video-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 0; }
     .video-thumb {
       position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9;
-      overflow: hidden; border: 1px solid rgba(148, 163, 184, .14); border-radius: 13px;
+      flex: 0 0 auto; overflow: hidden; border: 1px solid rgba(148, 163, 184, .14); border-radius: 0;
       background: radial-gradient(ellipse at 68% 28%, #32445a, #172436 48%, #101722);
       transition: border-color .16s, transform .16s;
     }
     .video-item:hover .video-thumb { transform: translateY(-2px); border-color: rgba(194, 240, 120, .5); }
     .video-thumb.audio-thumb { background: radial-gradient(ellipse at 50% 50%, #34305b, #211d3d 48%, #141322); }
+    .video-thumb-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .thumb-play {
+      position: absolute; inset: 0; z-index: 1; display: grid; place-items: center;
+      width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer;
+    }
+    .thumb-play:disabled { cursor: default; }
     .thumb-glyph { color: rgba(237, 243, 252, .9); font-size: 43px; text-shadow: 0 3px 22px rgba(0,0,0,.4); }
     .audio-thumb .thumb-glyph { color: #d3b8ff; }
-    .thumb-duration {
-      position: absolute; right: 8px; bottom: 8px; padding: 2px 6px; border-radius: 5px;
-      color: #fff; background: rgba(0, 0, 0, .78); font-size: 11px; font-variant-numeric: tabular-nums;
+    .video-card-details {
+      display: grid; flex: 1; grid-template-rows: 40px 24px 76px; gap: 5px; padding-top: 9px;
     }
-    .thumb-status {
-      position: absolute; left: 8px; top: 8px; padding: 3px 7px; border-radius: 6px;
-      color: #e8eef8; background: rgba(7, 11, 18, .8); font-size: 10px; font-weight: 700;
-    }
-    .video-card-info { display: flex; justify-content: space-between; gap: 10px; padding: 11px 1px 0; }
-    .video-card-copy { min-width: 0; }
-    .video-title { display: -webkit-box; overflow: hidden; margin-bottom: 5px; font-size: 14px; font-weight: 650; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .video-open { height: 40px; overflow: hidden; }
+    .video-title { display: -webkit-box; overflow: hidden; margin: 0; font-size: 14px; font-weight: 650; line-height: 20px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .video-meta { color: var(--muted); font-size: 12px; }
-    .video-card-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
-    .video-card-actions .btn { padding: 4px 8px; }
+    .video-card-status { display: flex; min-height: 24px; justify-content: space-between; align-items: center; gap: 8px; }
+    .video-duration { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .video-card-footer { display: flex; min-height: 76px; justify-content: space-between; align-items: center; gap: 8px; }
+    .video-card-footer > div { min-width: 0; }
+    .video-card-quality {
+      display: -webkit-box; height: 32px; overflow: hidden; color: var(--muted);
+      font-size: 12px; line-height: 16px; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    }
+    .video-card-error { height: 18px; overflow: hidden; color: #fca5a5; font-size: 11px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+    .video-card-footer .btn { flex: 0 0 auto; padding: 4px 8px; }
     .player-card { margin-bottom: 22px; }
     .media-section { grid-column: 1 / -1; }
     .media-section + .media-section { margin-top: 6px; }
@@ -230,6 +238,11 @@
     }
     .section-intro h2 { margin: 0; font-size: clamp(22px, 3vw, 30px); letter-spacing: -.5px; }
     .section-intro p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .media-frame {
+      padding: clamp(14px, 2vw, 24px); border: 1px solid rgba(148, 163, 184, .17);
+      border-radius: 20px; background: linear-gradient(145deg, rgba(17, 26, 39, .92), rgba(10, 15, 23, .96));
+      box-shadow: 0 20px 55px rgba(0, 0, 0, .2);
+    }
     .filter-row { display: flex; gap: 8px; margin: 18px 0; overflow-x: auto; }
     .filter-chip {
       flex: 0 0 auto; padding: 8px 13px; border: 1px solid #273346; border-radius: 999px;
@@ -271,6 +284,7 @@
       .upload-top { padding: 8px 9px !important; font-size: 11px !important; }
       .player-heading { align-items: flex-start; flex-direction: column; }
       .controls-row { flex-direction: column; align-items: stretch; }
+      .media-frame { padding: 12px; border-radius: 15px; }
     }
   </style>
 </head>
@@ -314,7 +328,8 @@
         <button class="filter-chip" onclick="setLibraryFilter('ready', this)">Sẵn sàng phát</button>
         <button class="filter-chip" onclick="setLibraryFilter('processing', this)">Đang xử lý</button>
       </div>
-      <div class="grid-player">
+      <div class="media-frame">
+       <div class="grid-player">
         <div id="playerCard" class="card player-card" hidden>
           <video id="video" controls playsinline></video>
           <audio id="audio" controls hidden></audio>
@@ -354,6 +369,7 @@
           <button class="btn" onclick="loadVideos()">Làm mới</button>
         </div>
         <div id="videoList" class="video-list"></div>
+       </div>
       </div>
     </section>
 
@@ -454,29 +470,37 @@
     function renderMediaCard(v) {
       const audioOnly = isAudioMedia(v);
       const ready = v.status === 'READY';
+      const qualityLabel = audioOnly ? 'HLS Audio' : (v.qualities || []).join(' · ') || 'HLS';
       const durationSeconds = Number(v.durationSec);
       const duration = Number.isFinite(durationSeconds) && durationSeconds > 0
         ? `${Math.floor(durationSeconds / 3600)}:${String(Math.floor(durationSeconds / 60) % 60).padStart(2, '0')}:${String(Math.floor(durationSeconds) % 60).padStart(2, '0')}`.replace(/^0:/, '')
         : 'Đang xử lý';
       return `
         <article class="video-item">
-          <button class="video-open" type="button" ${ready ? `onclick="selectVideoById('${escapeHtml(v.id)}')"` : 'disabled'}
-              aria-label="${ready ? 'Phát' : 'Chưa sẵn sàng'}: ${escapeHtml(v.title || 'Không có tiêu đề')}">
-            <div class="video-thumb ${audioOnly ? 'audio-thumb' : ''}">
+          <div class="video-thumb ${audioOnly ? 'audio-thumb' : ''}">
+            ${audioOnly ? '' : `<img class="video-thumb-image" src="/videos/${encodeURIComponent(v.id)}/thumbnail.jpg" alt="" loading="lazy" onerror="this.hidden=true">`}
+            <button class="thumb-play" type="button" ${ready ? `onclick="selectVideoById('${escapeHtml(v.id)}')"` : 'disabled'}
+                aria-label="${ready ? 'Phát' : 'Chưa sẵn sàng'}: ${escapeHtml(v.title || 'Không có tiêu đề')}">
               <span class="thumb-glyph" aria-hidden="true">${audioOnly ? '♫' : '▶'}</span>
-              <span class="thumb-status">${audioOnly ? 'ÂM NHẠC' : 'VIDEO'} · ${escapeHtml(v.status || 'UNKNOWN')}</span>
-              <span class="thumb-duration">${escapeHtml(duration)}</span>
+            </button>
+          </div>
+          <div class="video-card-details">
+            <button class="video-open" type="button" ${ready ? `onclick="selectVideoById('${escapeHtml(v.id)}')"` : 'disabled'}>
+              <span class="video-title">${escapeHtml(v.title || 'Không có tiêu đề')}</span>
+            </button>
+            <div class="video-card-status">
+              <span class="status-pill st-${escapeHtml(v.status || 'FAILED')}">${audioOnly ? 'ÂM NHẠC' : 'VIDEO'} · ${escapeHtml(v.status || 'UNKNOWN')}</span>
+              <span class="video-duration">${escapeHtml(duration)}</span>
             </div>
-            <div class="video-card-info">
-              <div class="video-card-copy">
-                <div class="video-title">${escapeHtml(v.title || 'Không có tiêu đề')}</div>
-                <div class="video-meta">${Number(v.views) || 0} lượt xem · ${audioOnly ? 'HLS Audio' : (v.qualities || []).join(' · ') || 'HLS'}</div>
-                ${v.errorMessage ? `<div class="video-meta" style="color:#fca5a5;">${escapeHtml(v.errorMessage)}</div>` : ''}
+            <div class="video-card-footer">
+              <div>
+                <div class="video-meta">${Number(v.views) || 0} lượt xem</div>
+                <div class="video-card-quality">${escapeHtml(qualityLabel)}</div>
+                <div class="video-card-error" title="${escapeHtml(v.errorMessage || '')}">${escapeHtml(v.errorMessage || '')}</div>
               </div>
+              <button class="btn btn-danger" type="button" onclick="deleteVideo('${escapeHtml(v.id)}')"
+                  aria-label="Xóa ${escapeHtml(v.title || 'nội dung')}">Xóa</button>
             </div>
-          </button>
-          <div class="video-card-actions">
-            <button class="btn btn-danger" type="button" onclick="deleteVideo('${escapeHtml(v.id)}')">Xóa</button>
           </div>
         </article>`;
     }
