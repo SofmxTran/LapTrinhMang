@@ -1,0 +1,11 @@
+static/videos/*
+!static/videos/.gitkeep
+uploads/*
+!uploads/.gitkeep
+out/
+*.class
+*.ts
+*.m3u8
+*.mp4
+.cloudflared/
+cert.pem

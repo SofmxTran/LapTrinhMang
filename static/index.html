@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VKU HLS Video Streaming Studio</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js"></script>
+  <style>
+    :root {
+      --bg: #080b12;
+      --panel: #101722;
+      --panel-2: #172131;
+      --border: #263246;
+      --text: #edf3fc;
+      --muted: #93a2b8;
+      --accent: #c2f078;
+      --accent-hover: #a7df5b;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; font-family: "Segoe UI", Arial, sans-serif;
+      background: radial-gradient(ellipse at 50% -20%, #14253a 0, var(--bg) 58%);
+      color: var(--text); line-height: 1.55; min-height: 100vh;
+    }
+    header {
+      background: rgba(16, 23, 34, .94); border-bottom: 1px solid var(--border);
+      padding: 16px 5vw; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 12px;
+      backdrop-filter: blur(14px);
+    }
+    header h1 { margin: 0; font-size: 20px; letter-spacing: 0.2px; }
+    .subtitle { font-size: 12px; color: var(--muted); }
+    .badge {
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .badge.ok { background: rgba(34,197,94,.16); color: #86efac; border: 1px solid rgba(34,197,94,.4); }
+    .badge.paused { background: rgba(239,68,68,.16); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+    nav {
+      display: flex; gap: 8px; padding: 12px 24px 0; border-bottom: 1px solid var(--border);
+      background: rgba(16, 23, 34, .86);
+    }
+    nav button {
+      background: transparent; border: none; color: var(--muted);
+      padding: 10px 16px; cursor: pointer; font-weight: 600; font-size: 14px;
+      border-bottom: 2px solid transparent; transition: .15s;
+    }
+    nav button:hover, nav button.active { color: var(--text); }
+    nav button.active { border-bottom-color: var(--accent); }
+    main { max-width: 1440px; margin: 26px auto; padding: 0 24px 40px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .grid-player { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 20px; }
+    @media (max-width: 960px) { .grid-player { grid-template-columns: 1fr; } }
+    .card {
+      background: linear-gradient(145deg, rgba(17, 26, 39, .98), rgba(13, 19, 29, .98));
+      border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+      box-shadow: 0 14px 38px rgba(0, 0, 0, .18);
+    }
+    video {
+      width: 100%; border-radius: 11px; background: #020409;
+      max-height: min(72vh, 820px); display: block; border: 1px solid #202b3b;
+    }
+    audio {
+      width: 100%; margin-top: 20px; border-radius: 12px;
+      color-scheme: dark; accent-color: var(--accent);
+    }
+    .controls-row {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      margin-top: 12px; justify-content: space-between;
+    }
+    select, input[type="text"], button.btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 13px;
+    }
+    select:focus, input:focus, button:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px;
+    }
+    button.btn { cursor: pointer; font-weight: 600; transition: .15s; }
+    button.btn:hover { background: #2d3347; }
+    button.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.btn-primary:hover { background: var(--accent-hover); }
+    button.btn-danger { background: rgba(239,68,68,.15); border-color: rgba(239,68,68,.4); color: #fca5a5; }
+    .log-box {
+      margin-top: 14px; background: #0a0c12; border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px; height: 190px; overflow-y: auto;
+      font-family: Consolas, monospace; font-size: 12px; color: #b7f5cf;
+    }
+    .video-list { display: flex; flex-direction: column; gap: 10px; max-height: 680px; overflow-y: auto; padding-right: 2px; }
+    .video-item {
+      background: rgba(23, 33, 49, .72); border: 1px solid var(--border); border-radius: 11px;
+      padding: 12px 13px; cursor: pointer; transition: .15s;
+    }
+    .video-item:hover, .video-item.selected {
+      border-color: var(--accent); background: rgba(25, 45, 64, .86);
+      transform: translateY(-1px);
+    }
+    .video-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+    .video-meta { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+    .status-pill { font-size: 11px; padding: 2px 7px; border-radius: 99px; font-weight: 600; }
+    .st-READY { background: rgba(34,197,94,.2); color: #86efac; }
+    .st-PROCESSING { background: rgba(245,158,11,.2); color: #fcd34d; }
+    .st-FAILED { background: rgba(239,68,68,.2); color: #fca5a5; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi {
+      background: linear-gradient(145deg, rgba(17, 26, 39, .98), rgba(13, 19, 29, .98));
+      border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px;
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); }
+    .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .progress-wrap { background: var(--panel-2); border-radius: 999px; height: 14px; overflow: hidden; margin-top: 10px; border: 1px solid var(--border); }
+    .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width .2s; }
+    pre.head-output {
+      background: #0a0c12; border: 1px solid var(--border); padding: 10px; border-radius: 8px;
+      font-size: 12px; color: #dbeafe; overflow-x: auto; margin-top: 10px; display: none;
+    }
+    .dropzone {
+      border: 2px dashed var(--border); border-radius: 12px; padding: 28px; text-align: center;
+      margin-top: 12px; background: var(--panel-2);
+    }
+    .dropzone input { max-width: 100%; }
+    .badge.ok { background: rgba(34,197,94,.12); }
+    .badge.paused { background: rgba(239,68,68,.12); }
+    .btn-primary { box-shadow: 0 6px 20px rgba(14, 165, 233, .2); }
+    .log-box { line-height: 1.7; }
+    @media (max-width: 640px) {
+      header { padding: 14px 18px; }
+      nav { overflow-x: auto; padding: 8px 12px 0; }
+      nav button { white-space: nowrap; padding: 10px 12px; }
+      main { margin: 16px auto; padding: 0 12px 28px; }
+      .card { padding: 14px; }
+      .controls-row { align-items: flex-start; }
+      .controls-row > div { flex-wrap: wrap; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .kpi { padding: 12px; }
+      .kpi .val { font-size: 20px; }
+    }
+    header.site-header {
+      position: sticky; top: 0; z-index: 20; display: grid;
+      grid-template-columns: auto minmax(220px, 560px) auto; gap: 28px;
+      padding: 12px clamp(18px, 4vw, 56px);
+      background: rgba(8, 12, 19, .9); border-color: rgba(148, 163, 184, .14);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; color: var(--text); text-decoration: none; }
+    .brand-mark {
+      display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px;
+      background: linear-gradient(145deg, var(--accent), #65d8c2); color: #10170c;
+      font-size: 20px; font-weight: 900; box-shadow: 0 7px 22px rgba(194, 240, 120, .16);
+    }
+    .brand-copy { display: flex; flex-direction: column; line-height: 1.05; }
+    .brand-copy strong { font-size: 15px; letter-spacing: .8px; }
+    .brand-copy strong span { color: var(--accent); }
+    .brand-copy small { margin-top: 5px; color: var(--muted); font-size: 9px; letter-spacing: 1.8px; }
+    .search-shell {
+      display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 5px 4px 14px;
+      border: 1px solid #293548; border-radius: 13px; background: #111925;
+      transition: border-color .16s, box-shadow .16s;
+    }
+    .search-shell:focus-within { border-color: rgba(194, 240, 120, .7); box-shadow: 0 0 0 3px rgba(194, 240, 120, .08); }
+    .search-icon { color: var(--accent); font-size: 22px; line-height: 1; }
+    .search-input {
+      flex: 1; min-width: 0; padding: 8px 0; border: 0; outline: 0;
+      background: transparent; color: var(--text); font-size: 13px;
+    }
+    .search-input::placeholder { color: #738197; }
+    .search-button {
+      border: 0; border-radius: 9px; padding: 8px 14px; cursor: pointer;
+      color: #10170c; background: var(--accent); font-size: 12px; font-weight: 800;
+    }
+    .header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+    .upload-top { white-space: nowrap; }
+    nav.primary-nav {
+      position: sticky; top: 65px; z-index: 15; display: flex; gap: 7px;
+      padding: 10px clamp(18px, 4vw, 56px); border-bottom: 1px solid rgba(148, 163, 184, .12);
+      background: rgba(11, 16, 24, .9); backdrop-filter: blur(14px);
+    }
+    nav.primary-nav button {
+      display: inline-flex; align-items: center; gap: 9px; border: 1px solid transparent;
+      border-radius: 10px; padding: 9px 14px; color: var(--muted); font-size: 13px;
+    }
+    nav.primary-nav button:hover { background: rgba(255,255,255,.04); }
+    nav.primary-nav button.active {
+      border-color: rgba(194, 240, 120, .2); background: rgba(194, 240, 120, .09);
+      color: var(--accent);
+    }
+    .nav-glyph { font-size: 16px; }
+    main { max-width: 1500px; }
+    .section-intro { margin: 0 0 18px; }
+    .eyebrow {
+      display: block; margin-bottom: 5px; color: var(--accent);
+      font-size: 10px; font-weight: 800; letter-spacing: 1.7px; text-transform: uppercase;
+    }
+    .section-intro h2 { margin: 0; font-size: clamp(22px, 3vw, 30px); letter-spacing: -.5px; }
+    .section-intro p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .filter-row { display: flex; gap: 8px; margin: 18px 0; overflow-x: auto; }
+    .filter-chip {
+      flex: 0 0 auto; padding: 8px 13px; border: 1px solid #273346; border-radius: 999px;
+      color: #aab7ca; background: #111925; cursor: pointer; font-size: 12px; font-weight: 650;
+      transition: .15s;
+    }
+    .filter-chip:hover { border-color: #526174; color: var(--text); }
+    .filter-chip.active { border-color: var(--accent); background: var(--accent); color: #12190c; }
+    .player-card { padding: clamp(12px, 1.6vw, 20px); }
+    .player-card video { border-radius: 12px; }
+    .player-heading { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin: 18px 2px 6px; }
+    .player-heading h2 { margin: 0; font-size: clamp(18px, 2vw, 23px); line-height: 1.3; }
+    .quality-indicator {
+      flex: 0 0 auto; padding: 7px 11px; border: 1px solid rgba(194, 240, 120, .24);
+      border-radius: 10px; color: var(--accent); background: rgba(194, 240, 120, .08); font-size: 11px;
+    }
+    .controls-row { padding-top: 12px; border-top: 1px solid rgba(148, 163, 184, .12); }
+    .controls-row select { border-radius: 10px; }
+    .library-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .library-heading strong { display: block; font-size: 17px; }
+    .library-heading .subtitle { display: block; margin-top: 2px; }
+    .video-list { max-height: 700px; }
+    .video-item { border-radius: 13px; }
+    .video-title { line-height: 1.4; }
+    .status-pill { text-transform: capitalize; }
+    .tech-details { margin-top: 14px; border-top: 1px solid rgba(148, 163, 184, .12); }
+    .tech-details summary { padding: 12px 2px 2px; color: var(--muted); cursor: pointer; font-size: 12px; }
+    .tech-details[open] summary { color: var(--accent); }
+    .empty-library { padding: 22px 14px; border: 1px dashed #344258; border-radius: 12px; text-align: center; }
+    @media (max-width: 980px) {
+      header.site-header { grid-template-columns: 1fr auto; gap: 12px; }
+      .search-shell { grid-column: 1 / -1; grid-row: 2; }
+      nav.primary-nav { top: 119px; padding-inline: 14px; overflow-x: auto; }
+      nav.primary-nav button { white-space: nowrap; }
+      .header-actions .badge { display: none; }
+    }
+    @media (max-width: 480px) {
+      .brand-mark { width: 36px; height: 36px; }
+      .upload-top { padding: 8px 9px !important; font-size: 11px !important; }
+      .player-heading { align-items: flex-start; flex-direction: column; }
+      .controls-row { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="VKU Stream trang chủ" onclick="switchTab('player', document.getElementById('tab-player-btn')); return false;">
+      <span class="brand-mark">V</span>
+      <span class="brand-copy"><strong>VKU<span>STREAM</span></strong><small>VIDEO LAB</small></span>
+    </a>
+    <div class="search-shell">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input id="videoSearch" class="search-input" type="search" placeholder="Tìm video trong thư viện..." aria-label="Tìm video" oninput="renderVideoList()" />
+      <button class="search-button" type="button" onclick="renderVideoList()">Tìm kiếm</button>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary upload-top" type="button" onclick="switchTab('upload', document.getElementById('tab-upload-btn'))">+ Tải video</button>
+      <span id="streamBadge" class="badge ok">● ONLINE</span>
+      <button class="btn" id="btnToggleStream" onclick="toggleStream()">Tạm dừng</button>
+    </div>
+  </header>
+
+  <nav class="primary-nav" aria-label="Điều hướng chính">
+    <button id="tab-player-btn" class="active" onclick="switchTab('player', this)"><span class="nav-glyph">◈</span> Khám phá</button>
+    <button id="tab-upload-btn" onclick="switchTab('upload', this)"><span class="nav-glyph">＋</span> Studio tải lên</button>
+    <button id="tab-monitor-btn" onclick="switchTab('monitor', this)"><span class="nav-glyph">⌁</span> Trạm giám sát</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: PLAYER -->
+    <section id="tab-player" class="tab active">
+      <div class="section-intro">
+        <span class="eyebrow">VKU STREAMING SPACE</span>
+        <h2>Khám phá video</h2>
+        <p>Phát mượt theo băng thông của bạn, chọn thủ công chất lượng đến 4K khi sẵn sàng.</p>
+      </div>
+      <div class="filter-row" role="group" aria-label="Lọc thư viện video">
+        <button class="filter-chip active" onclick="setLibraryFilter('all', this)">Tất cả</button>
+        <button class="filter-chip" onclick="setLibraryFilter('uhd', this)">2K / 4K</button>
+        <button class="filter-chip" onclick="setLibraryFilter('music', this)">Âm nhạc</button>
+        <button class="filter-chip" onclick="setLibraryFilter('ready', this)">Sẵn sàng phát</button>
+        <button class="filter-chip" onclick="setLibraryFilter('processing', this)">Đang xử lý</button>
+      </div>
+      <div class="grid-player">
+        <div class="card player-card">
+          <video id="video" controls playsinline></video>
+          <audio id="audio" controls hidden></audio>
+          <div class="player-heading">
+            <div>
+              <span class="eyebrow">ĐANG PHÁT</span>
+              <h2 id="nowPlayingTitle">Chưa chọn video</h2>
+            </div>
+            <span id="activeLevel" class="quality-indicator">Chưa phát</span>
+          </div>
+          <div id="qualityControl" class="controls-row">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <label for="qualitySelect" class="subtitle">Chất lượng phát:</label>
+              <select id="qualitySelect" onchange="changeQuality()">
+                <option value="-1">Tự động (Adaptive)</option>
+              </select>
+            </div>
+          </div>
+          <details class="tech-details">
+            <summary>Thông tin kỹ thuật & nhật ký HLS</summary>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+              <button class="btn" onclick="testHeadRequest()">Kiểm tra HEAD</button>
+              <button class="btn" onclick="testConditionalGet()">Kiểm tra cache 304</button>
+              <button class="btn" onclick="clearLog()">Xóa log</button>
+            </div>
+            <pre id="headOutput" class="head-output"></pre>
+            <div id="log" class="log-box"><strong>Nhật ký tải phân đoạn HLS (.m3u8 / .ts):</strong><br/></div>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="library-heading">
+            <div>
+              <span class="eyebrow">YOUR LIBRARY</span>
+              <strong>Kho video</strong>
+              <span id="videoCount" class="subtitle">Đang tải...</span>
+            </div>
+            <button class="btn" onclick="loadVideos()">Làm mới</button>
+          </div>
+          <div id="videoList" class="video-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: UPLOAD -->
+    <section id="tab-upload" class="tab">
+      <div class="card" style="max-width:720px;">
+        <h3 style="margin-top:0;">Tải video hoặc nhạc lên</h3>
+        <p class="subtitle">Video được tạo các mức HLS phù hợp đến 2160p; file nhạc được đóng gói HLS audio AAC. Nội dung được xử lý trực tiếp xuống đĩa.</p>
+        <div style="margin-top:12px;">
+          <label class="subtitle">Tiêu đề hiển thị</label><br/>
+          <input type="text" id="uploadTitle" placeholder="Ví dụ: Video Demo Bài giảng Mạng" style="width:100%; margin-top:6px;" />
+        </div>
+        <div class="dropzone">
+          <input type="file" id="uploadFile" accept="video/*,audio/*,.mp4,.mkv,.mov,.avi,.mp3,.mp2,.mp1,.mpga,.m4a,.m4b,.m4p,.aac,.flac,.wav,.wave,.ogg,.oga,.opus,.wma,.aiff,.aif,.alac,.ape,.amr,.ac3,.eac3,.dts,.mid,.midi,.au,.caf,.wv,.tta,.spx" />
+          <p class="subtitle" style="margin:8px 0 0;">MP4, MKV, MOV, MP3, M4A, AAC, FLAC, WAV, OGG, OPUS, WMA, AIFF, APE, AMR, AC3, MIDI, CAF, WV, SPX và các định dạng FFmpeg hỗ trợ. Tối đa 5 GB mỗi file; cần đủ dung lượng ổ đĩa.</p>
+        </div>
+        <div style="margin-top:14px; display:flex; align-items:center; gap:12px;">
+          <button class="btn btn-primary" onclick="uploadVideo()">Tải lên & tạo HLS</button>
+          <span id="uploadStatus" class="subtitle"></span>
+        </div>
+        <div class="progress-wrap"><div id="uploadProgress" class="progress-bar"></div></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MONITOR -->
+    <section id="tab-monitor" class="tab">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="label">Client hoạt động (60s)</div><div class="val" id="kpiActive">0</div></div>
+        <div class="kpi"><div class="label">Tổng số HTTP Request</div><div class="val" id="kpiRequests">0</div></div>
+        <div class="kpi"><div class="label">Phản hồi 304 (Cache)</div><div class="val" id="kpi304">0</div></div>
+        <div class="kpi"><div class="label">Tổng lưu lượng truyền</div><div class="val" id="kpiBytes">0 KB</div></div>
+        <div class="kpi"><div class="label">Video sẵn sàng</div><div class="val" id="kpiVideos">0 / 0</div></div>
+        <div class="kpi"><div class="label">Thời gian hoạt động</div><div class="val" id="kpiUptime">0s</div></div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px; overflow-x:auto;">
+        <strong style="display:block; margin-bottom:10px;">Danh sách Client HTTP đã kết nối</strong>
+        <table>
+          <thead>
+            <tr><th>IP</th><th>Port</th><th>Method</th><th>Đường dẫn gần nhất</th><th>Status</th><th>Số Request</th><th>Lưu lượng</th><th>Lúc</th></tr>
+          </thead>
+          <tbody id="clientsBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <strong style="display:block; margin-bottom:10px;">Nhật ký hệ thống gần đây</strong>
+        <div id="eventsBox" class="log-box" style="height:240px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let hls = null;
+    let currentVideo = null;
+    let videoCache = [];
+    let lastLastModified = null;
+    let lastEtag = null;
+    let streamingEnabled = true;
+    let libraryFilter = 'all';
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+      if (id === 'monitor') refreshMonitor();
+    }
+
+    function addLog(msg) {
+      const box = document.getElementById('log');
+      const t = new Date().toLocaleTimeString();
+      box.innerHTML += `[${t}] ${escapeHtml(msg)}<br/>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function clearLog() {
+      document.getElementById('log').innerHTML = '<strong>Nhật ký tải phân đoạn HLS (.m3u8 / .ts):</strong><br/>';
+      document.getElementById('headOutput').style.display = 'none';
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function isAudioMedia(v) {
+      return v.mediaType === 'AUDIO'
+        || /\.(mp3|mp2|mp1|mpga|m4a|m4b|m4p|aac|flac|wav|wave|ogg|oga|opus|wma|aiff|aif|alac|ape|amr|ac3|eac3|dts|mid|midi|au|caf|wv|tta|spx)$/i.test(v.originalFileName || v.title || '');
+    }
+
+    function setLibraryFilter(filter, button) {
+      libraryFilter = filter;
+      document.querySelectorAll('.filter-chip').forEach(chip => chip.classList.remove('active'));
+      button.classList.add('active');
+      renderVideoList();
+    }
+
+    function renderVideoList() {
+      const container = document.getElementById('videoList');
+      const query = document.getElementById('videoSearch').value.trim().toLocaleLowerCase('vi');
+      let list = videoCache;
+      if (libraryFilter === 'ready') list = list.filter(v => v.status === 'READY');
+      if (libraryFilter === 'processing') list = list.filter(v => v.status === 'PROCESSING');
+      if (libraryFilter === 'music') list = list.filter(isAudioMedia);
+      if (libraryFilter === 'uhd') {
+        list = list.filter(v => v.status === 'READY' && !isAudioMedia(v)
+          && (v.qualities || []).some(quality => Number.parseInt(quality, 10) >= 1440));
+      }
+      if (query) list = list.filter(v => v.title.toLocaleLowerCase('vi').includes(query));
+
+      const count = document.getElementById('videoCount');
+      count.textContent = list.length === videoCache.length
+        ? `${videoCache.length} video trong thư viện`
+        : `${list.length} / ${videoCache.length} kết quả`;
+      if (!list.length) {
+        container.innerHTML = videoCache.length
+          ? '<div class="empty-library subtitle">Không tìm thấy video phù hợp với bộ lọc này.</div>'
+          : '<div class="empty-library"><p class="subtitle">Thư viện đang trống. Tải video đầu tiên để bắt đầu xem.</p><button class="btn btn-primary" onclick="switchTab(\'upload\', document.getElementById(\'tab-upload-btn\'))">Tải video lên</button></div>';
+        return;
+      }
+      container.innerHTML = list.map(v => `
+          <div class="video-item ${currentVideo && currentVideo.id === v.id ? 'selected' : ''}" onclick="selectVideoById('${escapeHtml(v.id)}')">
+            <div class="video-title">${escapeHtml(v.title)}</div>
+            <div class="video-meta">
+              <span class="status-pill st-${v.status}">${isAudioMedia(v) ? '♫ Nhạc' : '▸ Video'} · ${v.status}</span>
+              <span>${v.durationSec ? v.durationSec.toFixed(1) + 's' : '—'} • ${v.views} lượt xem</span>
+            </div>
+            <div class="video-meta" style="margin-top:6px;">
+              <span>${(v.hlsSizeBytes / (1024*1024)).toFixed(2)} MB • ${isAudioMedia(v) ? 'Audio HLS' : (v.qualities || []).join('/')}</span>
+              <button class="btn btn-danger" style="padding:2px 8px; font-size:11px;" onclick="event.stopPropagation(); deleteVideo('${v.id}')">Xóa</button>
+            </div>
+            ${v.errorMessage ? `<div style="color:#fca5a5; font-size:11px; margin-top:4px;">${escapeHtml(v.errorMessage)}</div>` : ''}
+          </div>
+        `).join('');
+    }
+
+    async function loadVideos() {
+      try {
+        const res = await fetch('/api/videos');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        videoCache = await res.json();
+        renderVideoList();
+        if (!currentVideo) {
+          const firstReady = videoCache.find(v => v.status === 'READY');
+          if (firstReady) selectVideo(firstReady);
+        }
+      } catch (e) {
+        addLog('Không tải được danh sách video: ' + e.message);
+      }
+    }
+
+    function selectVideoById(id) {
+      const v = videoCache.find(x => x.id === id);
+      if (v) selectVideo(v);
+    }
+
+    function selectVideo(v) {
+      if (v.status !== 'READY') {
+        alert('Video này đang ở trạng thái: ' + v.status);
+        return;
+      }
+      currentVideo = v;
+      document.getElementById('nowPlayingTitle').textContent = v.title;
+      const audioOnly = isAudioMedia(v);
+      document.getElementById('activeLevel').textContent = audioOnly ? 'Nhạc · HLS AAC' : 'Đang tải chất lượng…';
+      loadVideos();
+      playHls(v.masterPlaylist, audioOnly);
+      fetch('/api/videos/' + encodeURIComponent(v.id) + '/view', { method: 'POST' }).catch(() => {});
+    }
+
+    function playHls(url, audioOnly) {
+      const video = document.getElementById('video');
+      const audio = document.getElementById('audio');
+      const select = document.getElementById('qualitySelect');
+      const qualityControl = document.getElementById('qualityControl');
+      select.innerHTML = '<option value="-1">Tự động (Adaptive)</option>';
+      qualityControl.hidden = audioOnly;
+      video.hidden = audioOnly;
+      audio.hidden = !audioOnly;
+      if (video.src) { video.pause(); video.removeAttribute('src'); video.load(); }
+      if (audio.src) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
+      lastLastModified = null; lastEtag = null;
+      const media = audioOnly ? audio : video;
+
+      if (hls) { hls.destroy(); hls = null; }
+
+      if (typeof Hls !== 'undefined' && Hls.isSupported()) {
+        hls = new Hls({ enableWorker: true });
+        hls.loadSource(url);
+        hls.attachMedia(media);
+
+        hls.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
+          addLog(`MANIFEST_PARSED: ${url} (${data.levels.length} mức chất lượng ABR)`);
+          data.levels.forEach((lvl, idx) => {
+            const kbps = Math.round((lvl.bitrate || 0) / 1000);
+            if (audioOnly) {
+              document.getElementById('activeLevel').textContent = `Nhạc · ${kbps} kbps`;
+              return;
+            }
+            const opt = document.createElement('option');
+            opt.value = idx;
+            opt.textContent = `${lvl.height || '?'}p (${kbps} kbps)`;
+            select.appendChild(opt);
+          });
+          media.play().catch(() => {});
+        });
+
+        hls.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
+          const lvl = hls.levels[data.level];
+          if (lvl) {
+            const kbps = Math.round(lvl.bitrate / 1000);
+            const txt = audioOnly ? `Nhạc · ${kbps} kbps` : `${lvl.height}p (${kbps} kbps)`;
+            document.getElementById('activeLevel').textContent = 'Đang phát: ' + txt;
+            addLog(`ABR chuyển mức chất lượng -> ${txt}`);
+          }
+        });
+
+        hls.on(Hls.Events.FRAG_LOADED, (event, data) => {
+          const sizeKB = (data.frag.stats.total / 1024).toFixed(1);
+          const ms = Math.round((data.frag.stats.loading.end - data.frag.stats.loading.start) || 0);
+          addLog(`GET ${data.frag.relurl} -> ${sizeKB} KB (${ms} ms)`);
+        });
+
+        hls.on(Hls.Events.ERROR, (event, data) => {
+          if (data.response && data.response.code === 503) {
+            addLog('HTTP 503: Server đang tạm dừng phát bởi Admin!');
+          } else if (data.fatal) {
+            addLog(`Lỗi HLS fatal (${data.type}): ${data.details}`);
+          }
+        });
+      } else if (media.canPlayType('application/vnd.apple.mpegurl')) {
+        media.src = url;
+        addLog('Trình duyệt dùng Native HLS: ' + url);
+      } else {
+        addLog('Không tải được hls.js CDN hoặc trình duyệt không hỗ trợ HLS.');
+      }
+    }
+
+    function changeQuality() {
+      if (!hls) return;
+      const val = parseInt(document.getElementById('qualitySelect').value, 10);
+      hls.currentLevel = val;
+      addLog(val === -1 ? 'Đã chuyển sang chế độ Adaptive Bitrate tự động.' : `Đã khóa mức chất lượng #${val}`);
+    }
+
+    async function testHeadRequest() {
+      if (!currentVideo) return;
+      const pre = document.getElementById('headOutput');
+      const res = await fetch(currentVideo.masterPlaylist, { method: 'HEAD', cache: 'no-store' });
+      lastLastModified = res.headers.get('Last-Modified');
+      lastEtag = res.headers.get('ETag');
+      pre.style.display = 'block';
+      pre.textContent =
+        `HEAD ${currentVideo.masterPlaylist} -> HTTP ${res.status} ${res.statusText}\n` +
+        `Content-Type : ${res.headers.get('Content-Type')}\n` +
+        `Content-Length: ${res.headers.get('Content-Length')} bytes\n` +
+        `Last-Modified: ${lastLastModified}\n` +
+        `ETag         : ${lastEtag}`;
+      addLog(`HEAD ${currentVideo.masterPlaylist} -> HTTP ${res.status}`);
+    }
+
+    async function testConditionalGet() {
+      if (!currentVideo) return;
+      if (!lastLastModified && !lastEtag) await testHeadRequest();
+      const headers = {};
+      if (lastLastModified) headers['If-Modified-Since'] = lastLastModified;
+      if (lastEtag) headers['If-None-Match'] = lastEtag;
+      const res = await fetch(currentVideo.masterPlaylist, { method: 'GET', headers, cache: 'no-store' });
+      const pre = document.getElementById('headOutput');
+      pre.style.display = 'block';
+      pre.textContent =
+        `Conditional GET ${currentVideo.masterPlaylist}\n` +
+        `Gửi header: If-Modified-Since: ${lastLastModified || '—'}\n` +
+        `            If-None-Match    : ${lastEtag || '—'}\n` +
+        `Phản hồi  : HTTP ${res.status} ${res.statusText}`;
+      addLog(`Conditional GET -> HTTP ${res.status} ${res.statusText}`);
+    }
+
+    function uploadVideo() {
+      const fileInput = document.getElementById('uploadFile');
+      const titleInput = document.getElementById('uploadTitle');
+      const status = document.getElementById('uploadStatus');
+      const bar = document.getElementById('uploadProgress');
+      if (!fileInput.files.length) {
+        alert('Vui lòng chọn một file video.');
+        return;
+      }
+      const file = fileInput.files[0];
+      const maxUploadBytes = 5 * 1024 * 1024 * 1024;
+      if (file.size > maxUploadBytes) {
+        status.textContent = 'File vượt quá giới hạn 5 GB.';
+        bar.style.width = '0%';
+        return;
+      }
+      const fd = new FormData();
+      fd.append('title', titleInput.value || file.name);
+      fd.append('file', file);
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/upload', true);
+      xhr.upload.onprogress = e => {
+        if (e.lengthComputable) {
+          const pct = Math.round((e.loaded / e.total) * 100);
+          bar.style.width = pct + '%';
+          status.textContent = `Đang tải lên... ${pct}%`;
+        }
+      };
+      xhr.onload = () => {
+        if (xhr.status === 202 || xhr.status === 200) {
+          status.textContent = 'Tải lên hoàn tất! Đang xử lý media và tạo HLS...';
+          bar.style.width = '100%';
+          loadVideos();
+        } else {
+          status.textContent = 'Lỗi upload: ' + xhr.responseText;
+        }
+      };
+      xhr.onerror = () => { status.textContent = 'Lỗi kết nối khi tải lên.'; };
+      xhr.send(fd);
+    }
+
+    async function deleteVideo(id) {
+      if (!confirm('Xóa video ' + id + ' khỏi Server?')) return;
+      await fetch('/api/videos/' + encodeURIComponent(id), { method: 'DELETE' });
+      if (currentVideo && currentVideo.id === id) currentVideo = null;
+      loadVideos();
+    }
+
+    async function toggleStream() {
+      const endpoint = streamingEnabled ? '/api/control/pause' : '/api/control/resume';
+      await fetch(endpoint, { method: 'POST' });
+      refreshMonitor();
+    }
+
+    async function refreshMonitor() {
+      try {
+        const [stRes, clRes, evRes] = await Promise.all([
+          fetch('/api/status'), fetch('/api/clients'), fetch('/api/events')
+        ]);
+        const st = await stRes.json();
+        const clients = await clRes.json();
+        const events = await evRes.json();
+
+        streamingEnabled = st.streamingEnabled;
+        const badge = document.getElementById('streamBadge');
+        badge.className = 'badge ' + (streamingEnabled ? 'ok' : 'paused');
+        badge.textContent = streamingEnabled ? '● ONLINE' : '■ PAUSED';
+        document.getElementById('btnToggleStream').textContent = streamingEnabled ? 'Tạm dừng' : 'Khôi phục';
+
+        document.getElementById('kpiActive').textContent = st.activeClientCount;
+        document.getElementById('kpiRequests').textContent = st.totalRequests;
+        document.getElementById('kpi304').textContent = st.totalNotModifiedCount;
+        document.getElementById('kpiBytes').textContent = st.totalBytesSent > 1048576
+          ? (st.totalBytesSent / 1048576).toFixed(2) + ' MB'
+          : (st.totalBytesSent / 1024).toFixed(1) + ' KB';
+        document.getElementById('kpiVideos').textContent = `${st.readyVideoCount} / ${st.videoCount}`;
+        document.getElementById('kpiUptime').textContent = st.uptimeSeconds + 's';
+
+        document.getElementById('clientsBody').innerHTML = clients.map(c => `
+          <tr>
+            <td>${escapeHtml(c.ip)}</td>
+            <td>${c.lastPort}</td>
+            <td>${escapeHtml(c.lastMethod)}</td>
+            <td>${escapeHtml(c.lastPath)}</td>
+            <td>${c.lastStatusCode}</td>
+            <td>${c.requestCount}</td>
+            <td>${(c.bytesSent / 1024).toFixed(1)} KB</td>
+            <td>${escapeHtml(c.lastSeenFormatted)}</td>
+          </tr>
+        `).join('');
+
+        document.getElementById('eventsBox').innerHTML = events.map(e =>
+          `[${escapeHtml(e.timestamp)}] [${escapeHtml(e.type)}] ${escapeHtml(e.message)}`
+        ).join('<br/>');
+      } catch (e) {}
+    }
+
+    loadVideos();
+    refreshMonitor();
+    setInterval(refreshMonitor, 2500);
+    setInterval(loadVideos, 6000);
+  </script>
+</body>
+</html>
