@@ -77,7 +77,7 @@ Giữ cửa sổ Server mở trong lúc sử dụng. Lần đầu chạy, script
 
 ### 4. Tải video hoặc nhạc lên
 
-Trong trang Web Player, mở tab tải lên, chọn tệp và bắt đầu tải. Giới hạn mỗi tệp là **5 GiB**; cần chừa thêm dung lượng đĩa cho các segment HLS được tạo ra. Video được chuyển thành các mức chất lượng đến 2160p, nhưng chỉ những mức không cao hơn độ phân giải nguồn mới được tạo. Nhạc được đóng gói thành HLS audio AAC để phát bằng trình phát âm thanh. Định dạng nhạc cần được FFmpeg cài trên máy giải mã được.
+Trong trang Web Player, mở tab tải lên, chọn tệp và bắt đầu tải. Giới hạn mỗi tệp là **5 GB**; cần chừa thêm dung lượng đĩa cho các segment HLS được tạo ra. Video được chuyển thành các mức chất lượng đến 2160p, nhưng chỉ những mức không cao hơn độ phân giải nguồn mới được tạo. Nhạc được đóng gói thành HLS audio AAC để phát bằng trình phát âm thanh. Định dạng nhạc cần được FFmpeg cài trên máy giải mã được.
 
 Thông tin thư viện được lưu trong `data/videos.json`; các playlist và segment HLS được lưu trong `static/videos`. Sao lưu các dữ liệu này nếu muốn giữ thư viện khi chuyển máy hoặc cập nhật mã nguồn.
 

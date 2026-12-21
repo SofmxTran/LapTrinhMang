@@ -13,9 +13,9 @@
       --border: #263246;
       --text: #edf3fc;
       --muted: #93a2b8;
-      --accent: #c2f078;
-      --accent-hover: #a7df5b;
-      --ok: #22c55e;
+      --accent: #0f5dd1;
+      --accent-hover: #0a69a0;
+      --ok: #13c5ad;
       --warn: #f59e0b;
       --err: #ef4444;
     }
@@ -54,8 +54,7 @@
     main { max-width: 1440px; margin: 26px auto; padding: 0 24px 40px; }
     .tab { display: none; }
     .tab.active { display: block; }
-    .grid-player { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 20px; }
-    @media (max-width: 960px) { .grid-player { grid-template-columns: 1fr; } }
+    .grid-player { display: block; }
     .card {
       background: linear-gradient(145deg, rgba(17, 26, 39, .98), rgba(13, 19, 29, .98));
       border: 1px solid var(--border); border-radius: 16px; padding: 18px;
@@ -90,17 +89,49 @@
       border-radius: 8px; padding: 10px 12px; height: 190px; overflow-y: auto;
       font-family: Consolas, monospace; font-size: 12px; color: #b7f5cf;
     }
-    .video-list { display: flex; flex-direction: column; gap: 10px; max-height: 680px; overflow-y: auto; padding-right: 2px; }
+    .video-list {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 24px 16px;
+      max-height: none; overflow: visible; padding-right: 0;
+    }
     .video-item {
-      background: rgba(23, 33, 49, .72); border: 1px solid var(--border); border-radius: 11px;
-      padding: 12px 13px; cursor: pointer; transition: .15s;
+      min-width: 0; overflow: hidden; padding: 0; border: 0; border-radius: 0;
+      background: transparent; cursor: default; transition: none;
     }
-    .video-item:hover, .video-item.selected {
-      border-color: var(--accent); background: rgba(25, 45, 64, .86);
-      transform: translateY(-1px);
+    .video-item:hover, .video-item.selected { border: 0; background: transparent; transform: none; }
+    .video-open {
+      display: block; width: 100%; padding: 0; border: 0; text-align: left;
+      color: inherit; background: transparent; cursor: pointer;
     }
-    .video-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
-    .video-meta { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+    .video-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 13px; }
+    .video-thumb {
+      position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9;
+      overflow: hidden; border: 1px solid rgba(148, 163, 184, .14); border-radius: 13px;
+      background: radial-gradient(ellipse at 68% 28%, #32445a, #172436 48%, #101722);
+      transition: border-color .16s, transform .16s;
+    }
+    .video-item:hover .video-thumb { transform: translateY(-2px); border-color: rgba(194, 240, 120, .5); }
+    .video-thumb.audio-thumb { background: radial-gradient(ellipse at 50% 50%, #34305b, #211d3d 48%, #141322); }
+    .thumb-glyph { color: rgba(237, 243, 252, .9); font-size: 43px; text-shadow: 0 3px 22px rgba(0,0,0,.4); }
+    .audio-thumb .thumb-glyph { color: #d3b8ff; }
+    .thumb-duration {
+      position: absolute; right: 8px; bottom: 8px; padding: 2px 6px; border-radius: 5px;
+      color: #fff; background: rgba(0, 0, 0, .78); font-size: 11px; font-variant-numeric: tabular-nums;
+    }
+    .thumb-status {
+      position: absolute; left: 8px; top: 8px; padding: 3px 7px; border-radius: 6px;
+      color: #e8eef8; background: rgba(7, 11, 18, .8); font-size: 10px; font-weight: 700;
+    }
+    .video-card-info { display: flex; justify-content: space-between; gap: 10px; padding: 11px 1px 0; }
+    .video-card-copy { min-width: 0; }
+    .video-title { display: -webkit-box; overflow: hidden; margin-bottom: 5px; font-size: 14px; font-weight: 650; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .video-meta { color: var(--muted); font-size: 12px; }
+    .video-card-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
+    .video-card-actions .btn { padding: 4px 8px; }
+    .player-card { margin-bottom: 22px; }
+    .media-section { grid-column: 1 / -1; }
+    .media-section + .media-section { margin-top: 6px; }
+    .media-section h3 { margin: 0; font-size: 17px; }
+    .media-section .video-list { margin-top: 12px; }
     .status-pill { font-size: 11px; padding: 2px 7px; border-radius: 99px; font-weight: 600; }
     .st-READY { background: rgba(34,197,94,.2); color: #86efac; }
     .st-PROCESSING { background: rgba(245,158,11,.2); color: #fcd34d; }
@@ -220,7 +251,7 @@
     .library-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
     .library-heading strong { display: block; font-size: 17px; }
     .library-heading .subtitle { display: block; margin-top: 2px; }
-    .video-list { max-height: 700px; }
+    .video-list { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 20px 12px; }
     .video-item { border-radius: 13px; }
     .video-title { line-height: 1.4; }
     .status-pill { text-transform: capitalize; }
@@ -251,13 +282,13 @@
     </a>
     <div class="search-shell">
       <span class="search-icon" aria-hidden="true">⌕</span>
-      <input id="videoSearch" class="search-input" type="search" placeholder="Tìm video trong thư viện..." aria-label="Tìm video" oninput="renderVideoList()" />
+      <input id="videoSearch" class="search-input" type="search" placeholder="Tìm video và nhạc..." aria-label="Tìm video và nhạc" oninput="renderVideoList()" />
       <button class="search-button" type="button" onclick="renderVideoList()">Tìm kiếm</button>
     </div>
     <div class="header-actions">
-      <button class="btn btn-primary upload-top" type="button" onclick="switchTab('upload', document.getElementById('tab-upload-btn'))">+ Tải video</button>
-      <span id="streamBadge" class="badge ok">● ONLINE</span>
-      <button class="btn" id="btnToggleStream" onclick="toggleStream()">Tạm dừng</button>
+      <button class="btn btn-primary upload-top" type="button" onclick="switchTab('upload', document.getElementById('tab-upload-btn'))">+ Tải lên</button>
+      <span id="streamBadge" class="badge ok" hidden>● ONLINE</span>
+      <button class="btn" id="btnToggleStream" onclick="toggleStream()" hidden>Tạm dừng</button>
     </div>
   </header>
 
@@ -275,15 +306,16 @@
         <h2>Khám phá video</h2>
         <p>Phát mượt theo băng thông của bạn, chọn thủ công chất lượng đến 4K khi sẵn sàng.</p>
       </div>
-      <div class="filter-row" role="group" aria-label="Lọc thư viện video">
+      <div class="filter-row" role="group" aria-label="Chọn danh mục nội dung">
         <button class="filter-chip active" onclick="setLibraryFilter('all', this)">Tất cả</button>
-        <button class="filter-chip" onclick="setLibraryFilter('uhd', this)">2K / 4K</button>
+        <button class="filter-chip" onclick="setLibraryFilter('video', this)">Video</button>
         <button class="filter-chip" onclick="setLibraryFilter('music', this)">Âm nhạc</button>
+        <button class="filter-chip" onclick="setLibraryFilter('uhd', this)">2K / 4K</button>
         <button class="filter-chip" onclick="setLibraryFilter('ready', this)">Sẵn sàng phát</button>
         <button class="filter-chip" onclick="setLibraryFilter('processing', this)">Đang xử lý</button>
       </div>
       <div class="grid-player">
-        <div class="card player-card">
+        <div id="playerCard" class="card player-card" hidden>
           <video id="video" controls playsinline></video>
           <audio id="audio" controls hidden></audio>
           <div class="player-heading">
@@ -313,17 +345,15 @@
           </details>
         </div>
 
-        <div class="card">
-          <div class="library-heading">
-            <div>
-              <span class="eyebrow">YOUR LIBRARY</span>
-              <strong>Kho video</strong>
-              <span id="videoCount" class="subtitle">Đang tải...</span>
-            </div>
-            <button class="btn" onclick="loadVideos()">Làm mới</button>
+        <div class="library-heading">
+          <div>
+            <span class="eyebrow">VKU STREAM LIBRARY</span>
+            <strong id="libraryTitle">Nội dung mới</strong>
+            <span id="videoCount" class="subtitle">Đang tải...</span>
           </div>
-          <div id="videoList" class="video-list"></div>
+          <button class="btn" onclick="loadVideos()">Làm mới</button>
         </div>
+        <div id="videoList" class="video-list"></div>
       </div>
     </section>
 
@@ -421,10 +451,41 @@
       renderVideoList();
     }
 
+    function renderMediaCard(v) {
+      const audioOnly = isAudioMedia(v);
+      const ready = v.status === 'READY';
+      const durationSeconds = Number(v.durationSec);
+      const duration = Number.isFinite(durationSeconds) && durationSeconds > 0
+        ? `${Math.floor(durationSeconds / 3600)}:${String(Math.floor(durationSeconds / 60) % 60).padStart(2, '0')}:${String(Math.floor(durationSeconds) % 60).padStart(2, '0')}`.replace(/^0:/, '')
+        : 'Đang xử lý';
+      return `
+        <article class="video-item">
+          <button class="video-open" type="button" ${ready ? `onclick="selectVideoById('${escapeHtml(v.id)}')"` : 'disabled'}
+              aria-label="${ready ? 'Phát' : 'Chưa sẵn sàng'}: ${escapeHtml(v.title || 'Không có tiêu đề')}">
+            <div class="video-thumb ${audioOnly ? 'audio-thumb' : ''}">
+              <span class="thumb-glyph" aria-hidden="true">${audioOnly ? '♫' : '▶'}</span>
+              <span class="thumb-status">${audioOnly ? 'ÂM NHẠC' : 'VIDEO'} · ${escapeHtml(v.status || 'UNKNOWN')}</span>
+              <span class="thumb-duration">${escapeHtml(duration)}</span>
+            </div>
+            <div class="video-card-info">
+              <div class="video-card-copy">
+                <div class="video-title">${escapeHtml(v.title || 'Không có tiêu đề')}</div>
+                <div class="video-meta">${Number(v.views) || 0} lượt xem · ${audioOnly ? 'HLS Audio' : (v.qualities || []).join(' · ') || 'HLS'}</div>
+                ${v.errorMessage ? `<div class="video-meta" style="color:#fca5a5;">${escapeHtml(v.errorMessage)}</div>` : ''}
+              </div>
+            </div>
+          </button>
+          <div class="video-card-actions">
+            <button class="btn btn-danger" type="button" onclick="deleteVideo('${escapeHtml(v.id)}')">Xóa</button>
+          </div>
+        </article>`;
+    }
+
     function renderVideoList() {
       const container = document.getElementById('videoList');
       const query = document.getElementById('videoSearch').value.trim().toLocaleLowerCase('vi');
-      let list = videoCache;
+      let list = [...videoCache].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      if (libraryFilter === 'video') list = list.filter(v => !isAudioMedia(v));
       if (libraryFilter === 'ready') list = list.filter(v => v.status === 'READY');
       if (libraryFilter === 'processing') list = list.filter(v => v.status === 'PROCESSING');
       if (libraryFilter === 'music') list = list.filter(isAudioMedia);
@@ -432,32 +493,32 @@
         list = list.filter(v => v.status === 'READY' && !isAudioMedia(v)
           && (v.qualities || []).some(quality => Number.parseInt(quality, 10) >= 1440));
       }
-      if (query) list = list.filter(v => v.title.toLocaleLowerCase('vi').includes(query));
+      if (query) list = list.filter(v => String(v.title || '').toLocaleLowerCase('vi').includes(query));
 
+      const audioCount = videoCache.filter(isAudioMedia).length;
+      const videoCount = videoCache.length - audioCount;
+      const titles = { all: 'Nội dung mới', video: 'Video mới', music: 'Âm nhạc', uhd: 'Video chất lượng cao', ready: 'Sẵn sàng phát', processing: 'Đang xử lý' };
+      document.getElementById('libraryTitle').textContent = titles[libraryFilter] || 'Thư viện';
       const count = document.getElementById('videoCount');
-      count.textContent = list.length === videoCache.length
-        ? `${videoCache.length} video trong thư viện`
-        : `${list.length} / ${videoCache.length} kết quả`;
+      count.textContent = libraryFilter === 'all'
+        ? `${videoCount} video · ${audioCount} bài nhạc`
+        : `${list.length} mục`;
       if (!list.length) {
         container.innerHTML = videoCache.length
-          ? '<div class="empty-library subtitle">Không tìm thấy video phù hợp với bộ lọc này.</div>'
-          : '<div class="empty-library"><p class="subtitle">Thư viện đang trống. Tải video đầu tiên để bắt đầu xem.</p><button class="btn btn-primary" onclick="switchTab(\'upload\', document.getElementById(\'tab-upload-btn\'))">Tải video lên</button></div>';
+          ? '<div class="empty-library subtitle">Mục này chưa có nội dung. Tải tệp lên để nội dung xuất hiện ở đúng danh mục.</div>'
+          : '<div class="empty-library"><p class="subtitle">Thư viện đang trống. Video và nhạc bạn tải lên sẽ xuất hiện ở đây, sẵn sàng khi bạn muốn phát.</p><button class="btn btn-primary" onclick="switchTab(\'upload\', document.getElementById(\'tab-upload-btn\'))">Tải video hoặc nhạc lên</button></div>';
         return;
       }
-      container.innerHTML = list.map(v => `
-          <div class="video-item ${currentVideo && currentVideo.id === v.id ? 'selected' : ''}" onclick="selectVideoById('${escapeHtml(v.id)}')">
-            <div class="video-title">${escapeHtml(v.title)}</div>
-            <div class="video-meta">
-              <span class="status-pill st-${v.status}">${isAudioMedia(v) ? '♫ Nhạc' : '▸ Video'} · ${v.status}</span>
-              <span>${v.durationSec ? v.durationSec.toFixed(1) + 's' : '—'} • ${v.views} lượt xem</span>
-            </div>
-            <div class="video-meta" style="margin-top:6px;">
-              <span>${(v.hlsSizeBytes / (1024*1024)).toFixed(2)} MB • ${isAudioMedia(v) ? 'Audio HLS' : (v.qualities || []).join('/')}</span>
-              <button class="btn btn-danger" style="padding:2px 8px; font-size:11px;" onclick="event.stopPropagation(); deleteVideo('${v.id}')">Xóa</button>
-            </div>
-            ${v.errorMessage ? `<div style="color:#fca5a5; font-size:11px; margin-top:4px;">${escapeHtml(v.errorMessage)}</div>` : ''}
-          </div>
-        `).join('');
+      if (libraryFilter === 'all') {
+        const videos = list.filter(v => !isAudioMedia(v));
+        const music = list.filter(isAudioMedia);
+        container.innerHTML = [
+          videos.length ? `<section class="media-section"><h3>Video</h3><div class="video-list">${videos.map(renderMediaCard).join('')}</div></section>` : '',
+          music.length ? `<section class="media-section"><h3>Âm nhạc</h3><div class="video-list">${music.map(renderMediaCard).join('')}</div></section>` : ''
+        ].join('');
+      } else {
+        container.innerHTML = list.map(renderMediaCard).join('');
+      }
     }
 
     async function loadVideos() {
@@ -466,10 +527,6 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         videoCache = await res.json();
         renderVideoList();
-        if (!currentVideo) {
-          const firstReady = videoCache.find(v => v.status === 'READY');
-          if (firstReady) selectVideo(firstReady);
-        }
       } catch (e) {
         addLog('Không tải được danh sách video: ' + e.message);
       }
@@ -486,10 +543,13 @@
         return;
       }
       currentVideo = v;
+      const playerCard = document.getElementById('playerCard');
+      playerCard.hidden = false;
+      playerCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
       document.getElementById('nowPlayingTitle').textContent = v.title;
       const audioOnly = isAudioMedia(v);
       document.getElementById('activeLevel').textContent = audioOnly ? 'Nhạc · HLS AAC' : 'Đang tải chất lượng…';
-      loadVideos();
+      renderVideoList();
       playHls(v.masterPlaylist, audioOnly);
       fetch('/api/videos/' + encodeURIComponent(v.id) + '/view', { method: 'POST' }).catch(() => {});
     }
@@ -528,7 +588,10 @@
             opt.textContent = `${lvl.height || '?'}p (${kbps} kbps)`;
             select.appendChild(opt);
           });
-          media.play().catch(() => {});
+          media.play().catch(() => {
+            document.getElementById('activeLevel').textContent = 'Bấm ▶ để bắt đầu phát';
+            addLog('Trình duyệt đã chặn tự phát; hãy bấm nút phát trên trình xem.');
+          });
         });
 
         hls.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
@@ -557,6 +620,10 @@
       } else if (media.canPlayType('application/vnd.apple.mpegurl')) {
         media.src = url;
         addLog('Trình duyệt dùng Native HLS: ' + url);
+        media.play().catch(() => {
+          document.getElementById('activeLevel').textContent = 'Bấm ▶ để bắt đầu phát';
+          addLog('Trình duyệt đã chặn tự phát; hãy bấm nút phát trên trình xem.');
+        });
       } else {
         addLog('Không tải được hls.js CDN hoặc trình duyệt không hỗ trợ HLS.');
       }
@@ -647,7 +714,16 @@
     async function deleteVideo(id) {
       if (!confirm('Xóa video ' + id + ' khỏi Server?')) return;
       await fetch('/api/videos/' + encodeURIComponent(id), { method: 'DELETE' });
-      if (currentVideo && currentVideo.id === id) currentVideo = null;
+      if (currentVideo && currentVideo.id === id) {
+        currentVideo = null;
+        if (hls) { hls.destroy(); hls = null; }
+        for (const media of [document.getElementById('video'), document.getElementById('audio')]) {
+          media.pause();
+          media.removeAttribute('src');
+          media.load();
+        }
+        document.getElementById('playerCard').hidden = true;
+      }
       loadVideos();
     }
 
